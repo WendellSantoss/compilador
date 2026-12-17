@@ -5,10 +5,9 @@ class AnalisadorSemantico:
  def _comandos(self,comandos):
   for c in comandos:
    if isinstance(c,ast.Declaracao):
-    atual=self.escopos[-1]
-    if c.nome in atual: raise ErroSemantico(f"Variável {c.nome!r} já declarada neste escopo.")
+    if self._declarada(c.nome): raise ErroSemantico(f"Variável {c.nome!r} já declarada em escopo visível.")
     if c.inicializador is not None: self._expr(c.inicializador)
-    atual.add(c.nome)
+    self.escopos[-1].add(c.nome)
    elif isinstance(c,ast.Atribuicao):
     if not self._declarada(c.nome): raise ErroSemantico(f"Variável {c.nome!r} não declarada.")
     self._expr(c.valor)
