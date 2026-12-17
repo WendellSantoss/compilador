@@ -1,29 +1,35 @@
-# Arquitetura do compilador Lusitano
+# Arquitetura interna do compilador Lusitano
 
-O projeto implementa um pipeline clássico de compilação para uma linguagem de alto nível pequena. As fases são desacopladas e trocam estruturas explícitas.
+## Pipeline de compilação
 
-## Pipeline
+O compilador é organizado em fases sequenciais e independentes:
 
-1. Lexer: transforma caracteres em tokens com tipo, lexema, literal, linha e coluna.
-2. Parser: consome tokens e constrói uma árvore sintática abstrata.
-3. Otimizador opcional: realiza dobra de constantes em expressões literais.
-4. Analisador semântico: valida declarações, atribuições, referências e escopos.
-5. Gerador de bytecode: emite instruções de pilha e endereços de salto.
-6. Máquina virtual: executa o bytecode com contador de programa e limite de instruções.
+1. **Análise léxica:** converte caracteres em tokens tipados, preservando lexema, literal e posição.
+2. **Análise sintática:** aplica descida recursiva e constrói nós da AST conforme a gramática.
+3. **Otimização opcional:** simplifica expressões constantes sem alterar operações que poderiam gerar erro, como divisão por zero.
+4. **Análise semântica:** verifica declarações, referências, escopos, assinaturas e contexto de retorno.
+5. **Geração de bytecode:** traduz comandos em instruções de pilha, saltos e chamadas.
+6. **Execução:** a máquina virtual interpreta as instruções com contador de programa, pilha de operandos e ambientes.
 
-## Contratos entre módulos
+## Fronteiras entre componentes
 
-- O lexer sempre encerra a sequência com o token FIM.
-- O parser não depende do texto-fonte original após receber tokens.
-- A AST representa a estrutura do programa sem executar operações.
-- A análise semântica ocorre antes da geração do bytecode.
-- Saltos no bytecode usam índices absolutos de instruções.
-- A VM interrompe a execução ao encontrar FIM ou exceder o limite configurado.
+| Componente | Entrada | Saída |
+|---|---|---|
+| Lexer | Texto-fonte | Lista de tokens terminada em FIM |
+| Parser | Lista de tokens | AST |
+| Otimizador | AST | AST simplificada |
+| Analisador semântico | AST | Confirmação ou erro semântico |
+| Gerador de bytecode | AST validada | Lista de instruções |
+| Máquina virtual | Bytecode | Efeitos de execução e ambiente global |
 
-## Decisões de projeto
+## Funções e chamadas
 
-A descida recursiva foi escolhida pela legibilidade e correspondência direta com a gramática. A VM de pilha reduz a complexidade da emissão de expressões: os operandos são empilhados e o operador consome os valores. O controle de fluxo é traduzido em saltos condicionais e incondicionais.
+Uma declaração de função é convertida em uma região de bytecode. Um salto evita executar o corpo durante o fluxo principal. A instrução de metadados registra nome, parâmetros e endereço de entrada. A chamada avalia os argumentos, cria um quadro local e transfere o contador de programa para o corpo. O retorno restaura o endereço e o ambiente anteriores e coloca o resultado na pilha de operandos.
 
-## Limitações conhecidas
+## Decisões de implementação
 
-A linguagem ainda não possui funções, arrays, módulos, classes, sistema de tipos estático completo ou geração de código nativo. O otimizador faz dobra local de constantes e não realiza análise global de fluxo. A VM usa um ambiente de variáveis simplificado; por isso, sombreamento de nomes entre escopos está desabilitado.
+A descida recursiva foi escolhida por manter relação direta entre gramática e parser. A AST desacopla a sintaxe concreta da geração de código. A VM de pilha simplifica a emissão de expressões e permite observar claramente o consumo e a produção de operandos.
+
+## Limitações arquiteturais
+
+A implementação não possui closures, captura de variáveis externas, funções como valores, módulos ou geração de código nativo. O ambiente local das funções é isolado e não implementa resolução léxica de variáveis globais. O otimizador realiza dobra de constantes, sem análise global de fluxo.
