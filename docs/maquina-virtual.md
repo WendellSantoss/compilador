@@ -2,51 +2,76 @@
 
 ## Modelo de execução
 
-A VM é uma máquina de pilha interpretada. Seu estado de execução contém:
+O Lusitano utiliza uma máquina virtual baseada em pilha. O bytecode é uma sequência de instruções; cada instrução pode consumir valores da pilha, produzir resultados, acessar ambientes de variáveis ou alterar o contador de programa.
+
+O estado de execução é composto por:
 
 - **Contador de programa (PC):** índice da próxima instrução.
-- **Pilha de operandos:** armazena valores intermediários de expressões e argumentos.
-- **Ambiente global:** mantém variáveis declaradas no fluxo principal.
-- **Tabela de funções:** associa identificadores a parâmetros e endereços de entrada.
-- **Pilha de quadros:** preserva endereço de retorno, ambiente anterior e base da pilha para chamadas aninhadas e recursivas.
+- **Pilha de operandos:** valores temporários usados por expressões e chamadas.
+- **Ambiente de variáveis:** associa nomes aos valores disponíveis no contexto atual.
+- **Tabela de funções:** associa cada função aos parâmetros e ao endereço inicial do seu corpo.
+- **Pilha de quadros:** preserva o endereço de retorno, o ambiente anterior e a base da pilha em cada chamada.
+- **Contador de instruções:** limita o trabalho realizado por uma execução.
 
-## Ciclo de interpretação
+## Ciclo de instrução
 
-A cada iteração, a VM busca a instrução no endereço indicado pelo PC, interpreta o opcode e atualiza pilha, ambiente ou contador. Instruções aritméticas consomem dois operandos e empilham um resultado. Instruções de salto alteram o PC diretamente. A instrução FIM encerra o programa.
+A máquina lê a instrução apontada pelo PC, executa sua operação e avança para a próxima posição. Instruções de salto substituem o PC pelo destino indicado. Chamadas e retornos também alteram o fluxo para transferir o controle entre o chamador e a função.
 
-## Chamadas
+O limite de instruções evita que um programa com laço infinito consuma execução indefinidamente. Ele também limita o trabalho total de chamadas recursivas.
 
-A instrução CHAMAR retira os argumentos da pilha na ordem correta, cria um ambiente local com os parâmetros e salva o contexto chamador. RETORNAR retira o valor de retorno, restaura o ambiente anterior e o endereço de continuação, limpa operandos temporários da chamada e empilha o resultado.
+## Operações
 
-A tabela de funções é identificada antes do início do fluxo principal, permitindo que chamadas utilizem funções declaradas posteriormente no arquivo.
+| Grupo | Instruções | Responsabilidade |
+|---|---|---|
+| Dados | CONSTANTE, CARREGAR, ARMAZENAR | Manipulação de valores e variáveis |
+| Pilha | DESCARTAR | Remoção de resultado temporário |
+| Aritmética | SOMAR, SUBTRAIR, MULTIPLICAR, DIVIDIR, NEGAR | Cálculos numéricos |
+| Comparação | IGUAL, DIFERENTE, MENOR, MENOR_IGUAL, MAIOR, MAIOR_IGUAL | Comparações |
+| Lógica | NAO, CONVERTER_BOOL, E, OU | Operações booleanas |
+| Controle | SALTO, SALTO_SE_FALSO, SALTO_SE_VERDADEIRO | Desvios condicionais e incondicionais |
+| Funções | DEFINIR_FUNCAO, CHAMAR, RETORNAR | Registro, chamada e retorno |
+| Saída | ESCREVER | Emissão de valores |
+| Encerramento | FIM | Finalização do programa |
 
-## Segurança operacional
+## Avaliação de curto-circuito
 
-A VM recebe um limite máximo de instruções por execução. Esse limite interrompe laços infinitos e recursão sem término. A pilha verifica tentativas de leitura sem operandos. A VM também converte divisão por zero e incompatibilidades de operandos em erros de execução da linguagem.
+Os operadores e e ou usam desvios condicionais em vez de avaliar obrigatoriamente os dois operandos.
 
-## Conjunto de instruções
+- Em falso e expressão, a expressão à direita não é executada.
+- Em verdadeiro ou expressão, a expressão à direita não é executada.
+- Nos demais casos, o segundo operando é avaliado e convertido para booleano.
 
-| Opcode | Efeito |
-|---|---|
-| CONSTANTE | Empilha um valor literal |
-| CARREGAR | Lê variável do ambiente atual ou global |
-| ARMAZENAR | Retira valor e grava variável |
-| ESCREVER | Envia valor para a função de saída |
-| DESCARTAR | Remove o topo da pilha |
-| NEGAR / NAO | Aplica operador unário |
-| SOMAR / SUBTRAIR | Executa operação aritmética |
-| MULTIPLICAR / DIVIDIR | Executa operação aritmética |
-| IGUAL / DIFERENTE | Compara igualdade |
-| MENOR / MENOR_IGUAL | Compara ordem |
-| MAIOR / MAIOR_IGUAL | Compara ordem |
-| E / OU | Executa operação lógica |
-| SALTO | Salto incondicional |
-| SALTO_SE_FALSO | Salto condicionado |
-| DEFINIR_FUNCAO | Registra metadados de função |
-| CHAMAR | Inicia quadro de chamada |
-| RETORNAR | Restaura o quadro chamador |
-| FIM | Finaliza a execução |
+Esse comportamento é importante porque expressões podem chamar funções e produzir efeitos observáveis, como saída no terminal. O curto-circuito evita efeitos colaterais que não deveriam ocorrer.
+
+Exemplo:
+
+```lusitano
+funcao registrar() {
+    escreva("esta mensagem não será exibida");
+    retorne verdadeiro;
+}
+
+escreva(falso e registrar());
+escreva(verdadeiro ou registrar());
+```
+
+Saída:
+
+```text
+falso
+verdadeiro
+```
+
+## Chamadas de função
+
+Ao executar CHAMAR, a VM remove os argumentos da pilha na ordem correta, registra o contexto chamador e cria um ambiente local para os parâmetros. O PC passa ao corpo da função. Em RETORNAR, o valor de retorno é preservado, o ambiente anterior é restaurado e a execução continua após a chamada.
+
+O desenho atual não implementa closures ou captura de variáveis externas. Os parâmetros e declarações locais pertencem ao ambiente da chamada.
+
+## Rastreamento
+
+A opção --rastrear exibe o PC, a instrução e o estado da pilha antes da execução de cada instrução. É um recurso de inspeção do fluxo de bytecode, não um depurador interativo com pontos de interrupção.
 
 ## Limitações
 
-Não há coletor de lixo próprio, closures, captura de variáveis, serialização de bytecode ou verificador independente de bytecode. A VM executa código produzido pelo compilador do projeto e não deve ser considerada um ambiente isolado para código não confiável.
+A VM ainda não possui serialização e validação formal de bytecode, coleta de lixo, tipos de valores definidos pela linguagem, tratamento de exceções escrito em Lusitano ou backend de código nativo. O bytecode é uma representação interna do compilador e não deve ser considerado um formato estável entre versões.

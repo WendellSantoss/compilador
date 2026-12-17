@@ -307,6 +307,7 @@ Acompanhe as execuções em [GitHub Actions](https://github.com/WendellSantoss/c
 - [Especificação da linguagem](docs/linguagem.md)
 - [Funções e recursão](docs/funcoes.md)
 - [Máquina virtual](docs/maquina-virtual.md)
+- [Roadmap técnico](docs/roadmap.md)
 
 ## Limitações conhecidas
 
@@ -326,6 +327,7 @@ As variáveis locais de funções possuem ambiente próprio. O modelo atual não
 - [x] Otimização por dobra de constantes.
 - [x] Funções, parâmetros e retorno.
 - [x] Chamadas recursivas.
+- [x] Avaliação lógica com curto-circuito.
 - [x] Testes automatizados e integração contínua.
 - [ ] Sistema de tipos estático.
 - [ ] Arrays e estruturas de dados.
