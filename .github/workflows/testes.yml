@@ -19,8 +19,9 @@ jobs:
         run: python -m pip install -e .
       - name: Executar testes
         run: python -m unittest discover -s testes -v
-      - name: Executar exemplos
+      - name: Validar exemplos da linguagem
         run: |
           python -m lusitano exemplos/ola.lus
           python -m lusitano exemplos/expressoes.lus
           python -m lusitano exemplos/controle_fluxo.lus
+          python -m lusitano exemplos/funcoes.lus
