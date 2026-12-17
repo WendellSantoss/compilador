@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
 authors = [{ name = "Wendell dos Santos" }]
-dependencies = = []
+dependencies = []
 
 [project.scripts]
 lusitano = "lusitano.__main__:main"
