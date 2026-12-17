@@ -1,6 +1,6 @@
 from .tokens import ErroLexico, TipoToken as T, Token
 class Lexer:
- PALAVRAS={"variavel":T.VARIAVEL,"escreva":T.ESCREVA,"verdadeiro":T.VERDADEIRO,"falso":T.FALSO,"nulo":T.NULO,"e":T.E,"ou":T.OU,"nao":T.NAO,"se":T.SE,"senao":T.SENAO,"enquanto":T.ENQUANTO}
+ PALAVRAS={"variavel":T.VARIAVEL,"escreva":T.ESCREVA,"verdadeiro":T.VERDADEIRO,"falso":T.FALSO,"nulo":T.NULO,"e":T.E,"ou":T.OU,"nao":T.NAO,"se":T.SE,"senao":T.SENAO,"enquanto":T.ENQUANTO,"funcao":T.FUNCAO,"retorne":T.RETORNE}
  SIMPLES={"+":T.MAIS,"-":T.MENOS,"*":T.ASTERISCO,"/":T.BARRA,"(":T.PARENTESE_ESQ,")":T.PARENTESE_DIR,"{":T.CHAVE_ESQ,"}":T.CHAVE_DIR,";":T.PONTO_VIRGULA,",":T.VIRGULA}
  def __init__(self,fonte): self.fonte=fonte; self.i=0; self.linha=1; self.coluna=1; self.tokens=[]
  def analisar(self):

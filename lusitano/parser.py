@@ -7,6 +7,19 @@ class Parser:
   while not self._ver(T.FIM): comandos.append(self._declaracao())
   return comandos
  def _declaracao(self):
+  if self._aceitar(T.FUNCAO):
+   nome=self._consumir(T.IDENTIFICADOR,"Esperado nome da função.").lexema; self._consumir(T.PARENTESE_ESQ,"Esperado ( após nome.")
+   params=[]
+   if not self._ver(T.PARENTESE_DIR):
+    while True:
+     params.append(self._consumir(T.IDENTIFICADOR,"Esperado parâmetro.").lexema)
+     if not self._aceitar(T.VIRGULA): break
+   self._consumir(T.PARENTESE_DIR,"Esperado )."); corpo=self._declaracao()
+   if not isinstance(corpo,ast.Bloco): raise ErroSintatico("O corpo da função deve ser um bloco.")
+   return ast.Funcao(nome,params,corpo)
+  if self._aceitar(T.RETORNE):
+   valor=None if self._ver(T.PONTO_VIRGULA) else self._expressao()
+   self._consumir(T.PONTO_VIRGULA,"Esperado ; após retorno."); return ast.Retorno(valor)
   if self._aceitar(T.VARIAVEL):
    nome=self._consumir(T.IDENTIFICADOR,"Esperado nome da variável.").lexema
    valor=self._expressao() if self._aceitar(T.IGUAL) else None
@@ -59,7 +72,16 @@ class Parser:
   if self._aceitar(T.VERDADEIRO): return ast.Literal(True)
   if self._aceitar(T.NULO): return ast.Literal(None)
   if self._aceitar(T.NUMERO,T.TEXTO): return ast.Literal(self._anterior().literal)
-  if self._aceitar(T.IDENTIFICADOR): return ast.Variavel(self._anterior().lexema)
+  if self._aceitar(T.IDENTIFICADOR):
+   nome=self._anterior().lexema
+   if self._aceitar(T.PARENTESE_ESQ):
+    args=[]
+    if not self._ver(T.PARENTESE_DIR):
+     while True:
+      args.append(self._expressao())
+      if not self._aceitar(T.VIRGULA): break
+    self._consumir(T.PARENTESE_DIR,"Esperado ) após argumentos."); return ast.Chamada(nome,args)
+   return ast.Variavel(nome)
   if self._aceitar(T.PARENTESE_ESQ):
    e=self._expressao(); self._consumir(T.PARENTESE_DIR,"Esperado )."); return ast.Agrupamento(e)
   t=self._atual(); raise ErroSintatico(f"Expressão inválida na linha {t.linha}, coluna {t.coluna}: {t.lexema!r}.")

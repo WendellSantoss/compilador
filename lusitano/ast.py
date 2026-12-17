@@ -4,6 +4,8 @@ class Literal: valor: object
 @dataclass
 class Variavel: nome: str
 @dataclass
+class Chamada: nome: str; argumentos: list
+@dataclass
 class Agrupamento: expressao: object
 @dataclass
 class Unaria: operador: str; direita: object
@@ -23,3 +25,7 @@ class Bloco: comandos: list
 class Condicional: condicao: object; entao: object; senao: object=None
 @dataclass
 class Enquanto: condicao: object; corpo: object
+@dataclass
+class Funcao: nome: str; parametros: list; corpo: object
+@dataclass
+class Retorno: valor: object

@@ -1,0 +1,15 @@
+# Funções, parâmetros, retorno e recursão
+funcao potencia(base, expoente) {
+    se (expoente <= 0) {
+        retorne 1;
+    }
+    retorne base * potencia(base, expoente - 1);
+}
+funcao fatorial(n) {
+    se (n <= 1) {
+        retorne 1;
+    }
+    retorne n * fatorial(n - 1);
+}
+escreva(potencia(2, 8));
+escreva(fatorial(5));
