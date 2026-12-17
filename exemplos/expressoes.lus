@@ -1,0 +1,7 @@
+# Expressões, precedência e comparações
+variavel base = 12;
+variavel altura = 4;
+variavel area = base * altura / 2;
+escreva("Área calculada:");
+escreva(area);
+escreva((10 + 2) * 3 == 36);
