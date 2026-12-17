@@ -1,0 +1,21 @@
+"""Nós da árvore sintática abstrata."""
+from dataclasses import dataclass
+
+@dataclass
+class Literal: valor: object
+@dataclass
+class Variavel: nome: str
+@dataclass
+class Agrupamento: expressao: object
+@dataclass
+class Unaria: operador: str; direita: object
+@dataclass
+class Binaria: esquerda: object; operador: str; direita: object
+@dataclass
+class Declaracao: nome: str; inicializador: object
+@dataclass
+class Atribuicao: nome: str; valor: object
+@dataclass
+class Escrita: expressao: object
+@dataclass
+class ExpressaoStmt: expressao: object
