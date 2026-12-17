@@ -1,6 +1,4 @@
-"""Nós da árvore sintática abstrata."""
 from dataclasses import dataclass
-
 @dataclass
 class Literal: valor: object
 @dataclass
@@ -19,3 +17,9 @@ class Atribuicao: nome: str; valor: object
 class Escrita: expressao: object
 @dataclass
 class ExpressaoStmt: expressao: object
+@dataclass
+class Bloco: comandos: list
+@dataclass
+class Condicional: condicao: object; entao: object; senao: object=None
+@dataclass
+class Enquanto: condicao: object; corpo: object

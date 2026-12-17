@@ -1,0 +1,13 @@
+# Demonstração de decisões e repetição
+variavel limite = 5;
+variavel contador = 0;
+se (limite > 3) {
+    escreva("Contagem iniciada");
+} senao {
+    escreva("Limite pequeno");
+}
+enquanto (contador < limite) {
+    escreva(contador);
+    contador = contador + 1;
+}
+escreva("Fim");
