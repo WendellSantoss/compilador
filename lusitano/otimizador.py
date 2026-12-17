@@ -1,37 +1,131 @@
+"""Otimizações locais aplicadas à árvore sintática abstrata."""
+
 from . import ast
+
+
 class Otimizador:
- def otimizar(self,cs): return [self._cmd(c) for c in cs]
- def _cmd(self,c):
-  if isinstance(c,ast.Declaracao): return ast.Declaracao(c.nome,self._expr(c.inicializador) if c.inicializador else None)
-  if isinstance(c,ast.Atribuicao): return ast.Atribuicao(c.nome,self._expr(c.valor))
-  if isinstance(c,ast.Escrita): return ast.Escrita(self._expr(c.expressao))
-  if isinstance(c,ast.ExpressaoStmt): return ast.ExpressaoStmt(self._expr(c.expressao))
-  if isinstance(c,ast.Bloco): return ast.Bloco(self.otimizar(c.comandos))
-  if isinstance(c,ast.Funcao): return ast.Funcao(c.nome,c.parametros,self._cmd(c.corpo))
-  if isinstance(c,ast.Retorno): return ast.Retorno(self._expr(c.valor) if c.valor else None)
-  if isinstance(c,ast.Condicional):
-   cond=self._expr(c.condicao); a=self._cmd(c.entao); b=self._cmd(c.senao) if c.senao else None
-   if isinstance(cond,ast.Literal): return a if bool(cond.valor) else (b or ast.Bloco([]))
-   return ast.Condicional(cond,a,b)
-  if isinstance(c,ast.Enquanto): return ast.Enquanto(self._expr(c.condicao),self._cmd(c.corpo))
-  return c
- def _expr(self,e):
-  if e is None: return None
-  if isinstance(e,ast.Chamada): return ast.Chamada(e.nome,[self._expr(a) for a in e.argumentos])
-  if isinstance(e,ast.Agrupamento): return self._expr(e.expressao)
-  if isinstance(e,ast.Unaria):
-   d=self._expr(e.direita)
-   if isinstance(d,ast.Literal):
-    try: return ast.Literal(-d.valor if e.operador=="-" else not d.valor)
-    except TypeError: pass
-   return ast.Unaria(e.operador,d)
-  if isinstance(e,ast.Binaria):
-   a=self._expr(e.esquerda); b=self._expr(e.direita)
-   if isinstance(a,ast.Literal) and isinstance(b,ast.Literal):
-    f={"+":lambda:a.valor+b.valor,"-":lambda:a.valor-b.valor,"*":lambda:a.valor*b.valor,"/":lambda:a.valor/b.valor,"==":lambda:a.valor==b.valor,"!=":lambda:a.valor!=b.valor,"<":lambda:a.valor<b.valor,"<=":lambda:a.valor<=b.valor,">":lambda:a.valor>b.valor,">=":lambda:a.valor>=b.valor,"e":lambda:bool(a.valor) and bool(b.valor),"ou":lambda:bool(a.valor) or bool(b.valor)}
-    try:
-     if e.operador=="/" and b.valor==0: return ast.Binaria(a,e.operador,b)
-     return ast.Literal(f[e.operador]())
-    except (TypeError,ValueError,KeyError,ZeroDivisionError): pass
-   return ast.Binaria(a,e.operador,b)
-  return e
+    """Aplica dobra de constantes e simplificações seguras na AST."""
+
+    def otimizar(self, comandos):
+        return [self._comando(comando) for comando in comandos]
+
+    def _comando(self, comando):
+        if isinstance(comando, ast.Declaracao):
+            inicializador = (
+                self._expressao(comando.inicializador)
+                if comando.inicializador is not None
+                else None
+            )
+            return ast.Declaracao(comando.nome, inicializador)
+
+        if isinstance(comando, ast.Atribuicao):
+            return ast.Atribuicao(
+                comando.nome,
+                self._expressao(comando.valor),
+            )
+
+        if isinstance(comando, ast.Escrita):
+            return ast.Escrita(self._expressao(comando.expressao))
+
+        if isinstance(comando, ast.ExpressaoStmt):
+            return ast.ExpressaoStmt(self._expressao(comando.expressao))
+
+        if isinstance(comando, ast.Bloco):
+            return ast.Bloco(self.otimizar(comando.comandos))
+
+        if isinstance(comando, ast.Funcao):
+            return ast.Funcao(
+                comando.nome,
+                comando.parametros,
+                self._comando(comando.corpo),
+            )
+
+        if isinstance(comando, ast.Retorno):
+            valor = (
+                self._expressao(comando.valor)
+                if comando.valor is not None
+                else None
+            )
+            return ast.Retorno(valor)
+
+        if isinstance(comando, ast.Condicional):
+            condicao = self._expressao(comando.condicao)
+            bloco_entao = self._comando(comando.entao)
+            bloco_senao = (
+                self._comando(comando.senao)
+                if comando.senao is not None
+                else None
+            )
+
+            if isinstance(condicao, ast.Literal):
+                if bool(condicao.valor):
+                    return bloco_entao
+                return bloco_senao or ast.Bloco([])
+
+            return ast.Condicional(condicao, bloco_entao, bloco_senao)
+
+        if isinstance(comando, ast.Enquanto):
+            return ast.Enquanto(
+                self._expressao(comando.condicao),
+                self._comando(comando.corpo),
+            )
+
+        return comando
+
+    def _expressao(self, expressao):
+        if expressao is None:
+            return None
+
+        if isinstance(expressao, ast.Chamada):
+            argumentos = [
+                self._expressao(argumento)
+                for argumento in expressao.argumentos
+            ]
+            return ast.Chamada(expressao.nome, argumentos)
+
+        if isinstance(expressao, ast.Agrupamento):
+            return self._expressao(expressao.expressao)
+
+        if isinstance(expressao, ast.Unaria):
+            direita = self._expressao(expressao.direita)
+
+            if isinstance(direita, ast.Literal):
+                try:
+                    if expressao.operador == "-":
+                        return ast.Literal(-direita.valor)
+                    return ast.Literal(not direita.valor)
+                except TypeError:
+                    pass
+
+            return ast.Unaria(expressao.operador, direita)
+
+        if isinstance(expressao, ast.Binaria):
+            esquerda = self._expressao(expressao.esquerda)
+            direita = self._expressao(expressao.direita)
+
+            if isinstance(esquerda, ast.Literal) and isinstance(direita, ast.Literal):
+                operadores = {
+                    "+": lambda: esquerda.valor + direita.valor,
+                    "-": lambda: esquerda.valor - direita.valor,
+                    "*": lambda: esquerda.valor * direita.valor,
+                    "/": lambda: esquerda.valor / direita.valor,
+                    "==": lambda: esquerda.valor == direita.valor,
+                    "!=": lambda: esquerda.valor != direita.valor,
+                    "<": lambda: esquerda.valor < direita.valor,
+                    "<=": lambda: esquerda.valor <= direita.valor,
+                    ">": lambda: esquerda.valor > direita.valor,
+                    ">=": lambda: esquerda.valor >= direita.valor,
+                    "e": lambda: bool(esquerda.valor) and bool(direita.valor),
+                    "ou": lambda: bool(esquerda.valor) or bool(direita.valor),
+                }
+
+                try:
+                    if expressao.operador == "/" and direita.valor == 0:
+                        return ast.Binaria(esquerda, expressao.operador, direita)
+                    return ast.Literal(operadores[expressao.operador]())
+                except (TypeError, ValueError, KeyError, ZeroDivisionError):
+                    pass
+
+            return ast.Binaria(esquerda, expressao.operador, direita)
+
+        return expressao

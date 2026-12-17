@@ -17,3 +17,15 @@ lusitano = "lusitano.__main__:main"
 
 [tool.setuptools.packages.find]
 include = ["lusitano*"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+src = ["lusitano", "testes"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
